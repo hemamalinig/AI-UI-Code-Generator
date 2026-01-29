@@ -65,26 +65,29 @@ class ChatUI {
             });
         }
 
+        // SECURITY: API keys should not be stored in chrome.storage.sync
+        // API keys must be configured through secure environment variables on the office laptop
         // Load stored keys
-        chrome.storage.sync.get(
-          ['groqApiKey','openaiApiKey','testleafApiKey','selectedModel','selectedProvider'],
-          (result) => {
-            if (result.groqApiKey)   this.groqAPI   = new GroqAPI(result.groqApiKey);
-            if (result.openaiApiKey) this.openaiAPI = new OpenAIAPI(result.openaiApiKey);
-            if (result.testleafApiKey) this.testleafAPI = new TestleafAPI(result.testleafApiKey);
+        // chrome.storage.sync.get(
+        //   ['groqApiKey','openaiApiKey','testleafApiKey','selectedModel','selectedProvider'],
+        //   (result) => {
+        //     if (result.groqApiKey)   this.groqAPI   = new GroqAPI(result.groqApiKey);
+        //     if (result.openaiApiKey) this.openaiAPI = new OpenAIAPI(result.openaiApiKey);
+        //     if (result.testleafApiKey) this.testleafAPI = new TestleafAPI(result.testleafApiKey);
+        //
+        //     this.selectedModel    = result.selectedModel    || '';
+        //     this.selectedProvider = result.selectedProvider || '';
+        // });
 
-            this.selectedModel    = result.selectedModel    || '';
-            this.selectedProvider = result.selectedProvider || '';
-        });
-
+        // SECURITY: Disabled dynamic API key storage listener
         // Listen for changes
-        chrome.storage.onChanged.addListener((changes) => {
-            if (changes.groqApiKey)       this.groqAPI   = new GroqAPI(changes.groqApiKey.newValue);
-            if (changes.openaiApiKey)     this.openaiAPI = new OpenAIAPI(changes.openaiApiKey.newValue);
-            if (changes.testleafApiKey)   this.testleafAPI = new TestleafAPI(changes.testleafApiKey.newValue);
-            if (changes.selectedModel)    this.selectedModel = changes.selectedModel.newValue;
-            if (changes.selectedProvider) this.selectedProvider = changes.selectedProvider.newValue;
-        });
+        // chrome.storage.onChanged.addListener((changes) => {
+        //     if (changes.groqApiKey)       this.groqAPI   = new GroqAPI(changes.groqApiKey.newValue);
+        //     if (changes.openaiApiKey)     this.openaiAPI = new OpenAIAPI(changes.openaiApiKey.newValue);
+        //     if (changes.testleafApiKey)   this.testleafAPI = new TestleafAPI(changes.testleafApiKey.newValue);
+        //     if (changes.selectedModel)    this.selectedModel = changes.selectedModel.newValue;
+        //     if (changes.selectedProvider) this.selectedProvider = changes.selectedProvider.newValue;
+        // });
 
         // Listen for SELECTED_DOM_CONTENT from content.js
         chrome.runtime.onMessage.addListener((msg) => {

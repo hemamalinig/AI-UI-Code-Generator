@@ -1,12 +1,13 @@
 class OpenAIAPI {
     constructor(apiKey) {
         this.apiKey = apiKey;
-        this.baseUrl = 'https://api.openai.com/v1/chat/completions';
+       // this.baseUrl = 'https://api.openai.com/v1/chat/completions';
     }
 
     async sendMessage(prompt, modelName) {
         try {
-            console.log('Sending request to OpenAI API...');
+            // SECURITY: Disabled logging of prompts to prevent exposing sensitive code
+            // console.log('Sending request to OpenAI API...');
             const response = await fetch(this.baseUrl, {
                 method: 'POST',
                 headers: {
@@ -25,12 +26,13 @@ class OpenAIAPI {
 
             if (!response.ok) {
                 const errorData = await response.text();
-                console.error('API Response:', response.status, errorData);
-                throw new Error(`API call failed: ${response.status} - ${errorData}`);
+               // console.error('API Response:', response.status, errorData);
+               // throw new Error(`API call failed: ${response.status} - ${errorData}`);
             }
 
             const data = await response.json();
-            console.log('OpenAI API response:', data);
+            // SECURITY: Disabled logging of API responses to prevent sensitive data exposure
+            // console.log('OpenAI API response:', data);
 
             return {
                 content: data.choices[0].message.content,
@@ -40,7 +42,7 @@ class OpenAIAPI {
                 }
             };
         } catch (error) {
-            console.error('Error calling OpenAI API:', error);
+           // console.error('Error calling OpenAI API:', error);
             throw error;
         }
     }

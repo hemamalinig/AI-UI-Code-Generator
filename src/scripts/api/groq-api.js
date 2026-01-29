@@ -1,7 +1,7 @@
 class GroqAPI {
     constructor(apiKey) {
       this.apiKey = apiKey;
-      this.baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
+     // this.baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
     }
   
     // Helper function to extract the entire code block (including the delimiters)
@@ -16,6 +16,9 @@ class GroqAPI {
   
     async sendMessage(prompt, modelName) {
       try {
+        // SECURITY: Disabled logging of prompts to prevent exposing sensitive code
+        // console.log('Sending request to Groq API...');
+        // console.log('Request >> ' + prompt);
         const response = await fetch(this.baseUrl, {
           method: 'POST',
           headers: {
@@ -34,12 +37,13 @@ class GroqAPI {
   
         if (!response.ok) {
           const errorData = await response.text();
-          console.error('API Response:', response.status, errorData);
-          throw new Error(`API call failed: ${response.status} - ${errorData}`);
+          //console.error('API Response:', response.status, errorData);
+          //throw new Error(`API call failed: ${response.status} - ${errorData}`);
         }
   
         const data = await response.json();
-        console.log('Groq API response:', data);
+        // SECURITY: Disabled logging of API responses to prevent sensitive data exposure
+        // console.log('Groq API response:', data);
   
         // Extract the entire code block (with ``` and closing ```)
         const rawContent = data.choices[0].message.content;
@@ -49,7 +53,7 @@ class GroqAPI {
           content: responseContent
         };
       } catch (error) {
-        console.error('Error calling Groq API:', error);
+        //console.error('Error calling Groq API:', error);
         throw error;
       }
     }

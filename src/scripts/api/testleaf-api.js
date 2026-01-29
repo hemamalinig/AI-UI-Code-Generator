@@ -1,7 +1,7 @@
 class TestleafAPI {
     constructor(apiKey) {
         this.apiKey = apiKey;
-        this.baseUrl = 'https://api.testleaf.com/ai/v1/chat/completions';
+       // this.baseUrl = 'https://api.testleaf.com/ai/v1/chat/completions';
     }
 
     async sendMessage(prompt, modelName) {
@@ -28,12 +28,13 @@ class TestleafAPI {
     
             if (!response.ok) {
                 const errorData = await response.text();
-                console.error('API Response:', response.status, errorData);
-                throw new Error(`API call failed: ${response.status} - ${errorData}`);
+                //console.error('API Response:', response.status, errorData);
+                //throw new Error(`API call failed: ${response.status} - ${errorData}`);
             }
     
             const data = await response.json();
-            console.log('Testleaf API response:', data);
+            // SECURITY: Disabled logging of API responses to prevent sensitive data exposure
+            // console.log('Testleaf API response:', data);
     
             return {
                 content: data.transaction.response.choices[0].message.content,
@@ -43,7 +44,7 @@ class TestleafAPI {
                 }
             };
         } catch (error) {
-            console.error('Error calling Testleaf API:', error);
+           // console.error('Error calling Testleaf API:', error);
             throw error;
         }
     }    
