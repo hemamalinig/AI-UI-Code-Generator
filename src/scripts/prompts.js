@@ -22,7 +22,7 @@ export const DEFAULT_PROMPTS = {
 
     Example:
     \`\`\`java
-    package com.testleaf.pages;
+    package com.test.pages;
 
     /**
      * Page Object for Component Page

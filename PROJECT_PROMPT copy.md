@@ -1,7 +1,7 @@
 # VZ AI Browser Extension - Project Prompt
 
 ## Project Overview
-**VZ AI Browser Extension for Code Generation** is a modern browser extension that serves as an AI-powered code generation assistant. It integrates multiple AI APIs (OpenAI, Groq, TestLeaf) to generate test automation code and provide intelligent code suggestions with a beautiful, professional UI.
+**AI Browser Extension for Code Generation** is a modern browser extension that serves as an AI-powered code generation assistant. It integrates multiple AI APIs (OpenAI, Groq) to generate test automation code and provide intelligent code suggestions with a beautiful, professional UI.
 
 **Version:** 1.0  
 **Target:** Chrome/Chromium-based browsers (Manifest v3)
@@ -13,7 +13,6 @@
 ### 1. **Multi-API Integration**
 - **OpenAI API** - GPT-based code generation
 - **Groq API** - Fast alternative AI provider
-- **TestLeaf API** - Specialized test automation code generation
 - Seamless provider switching via settings panel
 
 ### 2. **Code Generation & Syntax Highlighting**
@@ -78,7 +77,7 @@ ai-extension/
     │   └── api/
     │       ├── openai-api.js       # OpenAI integration
     │       ├── groq-api.js         # Groq integration
-    │       └── testleaf-api.js     # TestLeaf integration
+    │       
     │
     └── styles/
         ├── styles.css              # Global styles
@@ -120,7 +119,6 @@ ai-extension/
 |------|---------|
 | `src/scripts/api/openai-api.js` | OpenAI API client (GPT models) |
 | `src/scripts/api/groq-api.js` | Groq API client (fast inference) |
-| `src/scripts/api/testleaf-api.js` | TestLeaf API client (specialized) |
 
 ### Styling
 | File | Purpose |
@@ -188,10 +186,6 @@ colors: {
 - Fast inference alternative
 - Model selection available
 
-### TestLeaf Integration
-- Specialized API for test automation
-- Requires TestLeaf credentials
-- Optimized for BDD/Gherkin syntax
 
 ---
 

@@ -101,7 +101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modelSelect = document.getElementById('modelSelect');
     const groqApiKeyInput = document.getElementById('groqApiKey');
     const openaiApiKeyInput = document.getElementById('openaiApiKey');
-    const testleafApiKeyInput = document.getElementById('testleafApiKey');
+    
 
     // Model options by provider
     const modelsByProvider = {
@@ -164,12 +164,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         storage.set({ openaiApiKey: e.target.value });
       });
     }
-
-    if (testleafApiKeyInput) {
-      testleafApiKeyInput.addEventListener('change', (e) => {
-        storage.set({ testleafApiKey: e.target.value });
-      });
-    }
     
     if (modelSelect) {
       modelSelect.addEventListener('change', (e) => {
@@ -185,27 +179,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     function updateApiKeyVisibility(selectedModel) {
       const groqContainer = document.getElementById('groqKeyContainer');
       const openaiContainer = document.getElementById('openaiKeyContainer');
-      const testleafContainer = document.getElementById('testleafKeyContainer');
+      
 
       if (providerSelect.value === 'groq') {
         groqContainer.style.display = 'block';
         openaiContainer.style.display = 'none';
-        testleafContainer.style.display = 'none';
 
       } else  if (providerSelect.value === 'openai') {
         groqContainer.style.display = 'none';
         openaiContainer.style.display = 'block';
-        testleafContainer.style.display = 'none';
       } else  {
         groqContainer.style.display = 'none';
         openaiContainer.style.display = 'none';
-        testleafContainer.style.display = 'block';
       }
     }
     
     // Load saved values
     const result = await new Promise(resolve => {
-      storage.get(['groqApiKey', 'openaiApiKey','testleafApiKey', 'selectedModel', 'selectedProvider'], resolve);
+      storage.get(['groqApiKey', 'openaiApiKey', 'selectedModel', 'selectedProvider'], resolve);
     });
     
     if (result.selectedProvider && providerSelect) {
@@ -219,9 +210,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (result.openaiApiKey && openaiApiKeyInput) {
       openaiApiKeyInput.value = result.openaiApiKey;
     }
-    if (result.testleafApiKey && testleafApiKeyInput) {
-      testleafApiKeyInput.value = result.testleafApiKey;
-    }
+   
     if (result.selectedModel && modelSelect) {
       modelSelect.value = result.selectedModel;
       updateApiKeyVisibility(result.selectedModel);

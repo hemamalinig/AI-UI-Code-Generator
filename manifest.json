@@ -2,7 +2,7 @@
 
 
     "manifest_version": 3,
-    "name": "VZ AI Browser Extension for Code Generation",
+    "name": "AI Browser Extension for Code Generation",
     "version": "1.0",
     "description": "Test automation code generator",
     "permissions": [

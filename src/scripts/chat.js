@@ -68,30 +68,7 @@ class ChatUI {
             });
         }
 
-        // SECURITY: API keys should not be stored in chrome.storage.sync
-        // API keys must be configured through secure environment variables on the office laptop
-        // Load stored keys
-        // chrome.storage.sync.get(
-        //   ['groqApiKey','openaiApiKey','testleafApiKey','selectedModel','selectedProvider'],
-        //   (result) => {
-        //     if (result.groqApiKey)   this.groqAPI   = new GroqAPI(result.groqApiKey);
-        //     if (result.openaiApiKey) this.openaiAPI = new OpenAIAPI(result.openaiApiKey);
-        //     if (result.testleafApiKey) this.testleafAPI = new TestleafAPI(result.testleafApiKey);
-        //
-        //     this.selectedModel    = result.selectedModel    || '';
-        //     this.selectedProvider = result.selectedProvider || '';
-        // });
-
-        // SECURITY: Disabled dynamic API key storage listener
-        // Listen for changes
-        // chrome.storage.onChanged.addListener((changes) => {
-        //     if (changes.groqApiKey)       this.groqAPI   = new GroqAPI(changes.groqApiKey.newValue);
-        //     if (changes.openaiApiKey)     this.openaiAPI = new OpenAIAPI(changes.openaiApiKey.newValue);
-        //     if (changes.testleafApiKey)   this.testleafAPI = new TestleafAPI(changes.testleafApiKey.newValue);
-        //     if (changes.selectedModel)    this.selectedModel = changes.selectedModel.newValue;
-        //     if (changes.selectedProvider) this.selectedProvider = changes.selectedProvider.newValue;
-        // });
-
+       
         // Listen for SELECTED_DOM_CONTENT from content.js
         chrome.runtime.onMessage.addListener((msg) => {
             if (msg.type === 'SELECTED_DOM_CONTENT') {
@@ -355,7 +332,7 @@ class ChatUI {
         const userMsg = this.inputField.value.trim();
         
         // Ensure API keys are loaded
-        if (!this.groqAPI && !this.openaiAPI && !this.testleafAPI) {
+        if (!this.groqAPI && !this.openaiAPI) {
             await this.initializeAPIKeys();
         }
         
@@ -365,7 +342,6 @@ class ChatUI {
       
         if (this.selectedProvider === 'groq') apiRef = this.groqAPI;
         else if (this.selectedProvider === 'openai') apiRef = this.openaiAPI;
-        else apiRef = this.testleafAPI;
         if (!apiRef) {
           this.addMessage(`Please set your ${this.selectedProvider} API key in the Settings tab. Go to Settings tab, select an LLM provider, enter your API key, and select a model.`, 'system');
           return;
@@ -750,14 +726,13 @@ class ChatUI {
             convertBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Converting...`;
             
             // Ensure API keys are loaded
-            if (!this.groqAPI && !this.openaiAPI && !this.testleafAPI) {
+            if (!this.groqAPI && !this.openaiAPI) {
                 await this.initializeAPIKeys();
             }
             
             let apiRef = null;
             if (this.selectedProvider === 'groq') apiRef = this.groqAPI;
             else if (this.selectedProvider === 'openai') apiRef = this.openaiAPI;
-            else apiRef = this.testleafAPI;
             
             if (!apiRef) {
                 this.addMessage(`Please set your ${this.selectedProvider} API key in the Settings tab. Go to Settings tab, select an LLM provider, enter your API key, and select a model.`, 'system');
@@ -923,7 +898,7 @@ Please provide the complete, refactored code ready for execution.`;
 
             // Load API keys and provider from storage
             const result = await new Promise(resolve => {
-                storage.get(['groqApiKey', 'openaiApiKey', 'testleafApiKey', 'selectedProvider', 'selectedModel'], resolve);
+                storage.get(['groqApiKey', 'openaiApiKey', 'selectedProvider', 'selectedModel'], resolve);
             });
 
             this.selectedProvider = result.selectedProvider || '';
@@ -936,9 +911,7 @@ Please provide the complete, refactored code ready for execution.`;
             if (result.openaiApiKey) {
                 this.openaiAPI = new OpenAIAPI(result.openaiApiKey);
             }
-            if (result.testleafApiKey) {
-                this.testleafAPI = new TestleafAPI(result.testleafApiKey);
-            }
+           
 
             console.log('API keys loaded. Provider:', this.selectedProvider);
 
@@ -957,13 +930,6 @@ Please provide the complete, refactored code ready for execution.`;
                             this.openaiAPI = new OpenAIAPI(changes.openaiApiKey.newValue);
                         } else {
                             this.openaiAPI = null;
-                        }
-                    }
-                    if (changes.testleafApiKey) {
-                        if (changes.testleafApiKey.newValue) {
-                            this.testleafAPI = new TestleafAPI(changes.testleafApiKey.newValue);
-                        } else {
-                            this.testleafAPI = null;
                         }
                     }
                     if (changes.selectedProvider) {
