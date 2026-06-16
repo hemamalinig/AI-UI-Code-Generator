@@ -1,7 +1,7 @@
 # VZ AI Browser Extension - Project Prompt
 
 ## Project Overview
-**VZ AI Browser Extension for Code Generation** is a modern browser extension that serves as an AI-powered code generation assistant. It integrates multiple AI APIs (OpenAI, Groq) to generate test automation code and provide intelligent code suggestions with a beautiful, professional UI.
+**AI Browser Extension for Code Generation** is a modern browser extension that serves as an AI-powered code generation assistant. It integrates multiple AI APIs (OpenAI, Groq) to generate test automation code and provide intelligent code suggestions with a beautiful, professional UI.
 
 **Version:** 1.0  
 **Target:** Chrome/Chromium-based browsers (Manifest v3)

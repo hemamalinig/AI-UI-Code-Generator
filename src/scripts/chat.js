@@ -23,6 +23,8 @@ class ChatUI {
         // Additional states
         this.selectedDomContent    = null;
         this.isInspecting          = false;
+        this.isRecording           = false;
+        this.recordedActions       = [];
         this.markdownReady         = false;
         this.codeGeneratorType     = 'SELENIUM_JAVA_PAGE_ONLY'; // default 
         this.tokenWarningThreshold = 10000;
@@ -43,6 +45,7 @@ class ChatUI {
         this.initializeMarkdown();
         this.initializeTokenThreshold();
         this.initializeCodeGeneratorType();
+        this.initializeAPIKeys();  // Add API key initialization
     }
 
     initialize() {
@@ -127,12 +130,39 @@ class ChatUI {
                 }
                 const port = chrome.tabs.connect(tab.id);
                 port.postMessage({ type: 'TOGGLE_INSPECTOR', reset: true });
+                
+                // Toggle inspection and recording together
                 this.isInspecting = !this.isInspecting;
+                
+                if (this.isInspecting) {
+                    // Starting inspection - also start recording
+                    this.isRecording = true;
+                    this.recordedActions = [];
+                    this.addMessage('🔴 Inspect mode ON - Recording user interactions...', 'system');
+                    try {
+                        const recordPort = chrome.tabs.connect(tab.id);
+                        recordPort.postMessage({ type: 'START_RECORDING' });
+                    } catch (err) {
+                        console.log('Recording start error:', err);
+                    }
+                } else {
+                    // Stopping inspection - also stop recording
+                    this.isRecording = false;
+                    this.addMessage('⏹️ Inspect mode OFF - Recording stopped.', 'system');
+                    try {
+                        const recordPort = chrome.tabs.connect(tab.id);
+                        recordPort.postMessage({ type: 'STOP_RECORDING' });
+                    } catch (err) {
+                        console.log('Recording stop error:', err);
+                    }
+                }
+                
                 this.updateInspectorButtonState();
             } catch (error) {
                 console.error('Inspector error:', error);
                 this.addMessage('Failed to activate inspector. Please refresh and try again.', 'system');
                 this.isInspecting = false;
+                this.isRecording = false;
                 this.updateInspectorButtonState();
             }
         });
@@ -323,6 +353,12 @@ class ChatUI {
     // =============
     async sendMessage() {
         const userMsg = this.inputField.value.trim();
+        
+        // Ensure API keys are loaded
+        if (!this.groqAPI && !this.openaiAPI && !this.testleafAPI) {
+            await this.initializeAPIKeys();
+        }
+        
         let apiRef = null;
         this.isInspecting = false;
         this.updateInspectorButtonState();
@@ -331,7 +367,7 @@ class ChatUI {
         else if (this.selectedProvider === 'openai') apiRef = this.openaiAPI;
         else apiRef = this.testleafAPI;
         if (!apiRef) {
-          this.addMessage(`Please set your ${this.selectedProvider} API key in the Settings tab.`, 'system');
+          this.addMessage(`Please set your ${this.selectedProvider} API key in the Settings tab. Go to Settings tab, select an LLM provider, enter your API key, and select a model.`, 'system');
           return;
         }
 
@@ -488,8 +524,16 @@ class ChatUI {
         metaContainer.className = 'message-metadata collapsed';
         const actions = document.createElement('div');
         actions.className = 'message-actions';
+        
+        // Toggle button for metadata
         const toggleBtn = document.createElement('button');
         toggleBtn.className = 'metadata-toggle';
+        toggleBtn.innerHTML = `<i class="fas fa-chevron-down"></i>`;
+        toggleBtn.onclick = () => {
+            metaContainer.classList.toggle('collapsed');
+        };
+        
+        // Copy button
         const copyBtn = document.createElement('button');
         copyBtn.className = 'metadata-toggle';
         copyBtn.innerHTML = `<i class="fas fa-copy"></i> Copy`;
@@ -505,17 +549,47 @@ class ChatUI {
             navigator.clipboard.writeText(combinedCode)
                 .then(() => {
                     copyBtn.innerHTML = `<i class="fas fa-check"></i> Copied!`;
-                    setTimeout(() => { copyBtn.innerHTML = `<i class="fas fa-copy"></i> Copy code`; }, 2000);
+                    setTimeout(() => { copyBtn.innerHTML = `<i class="fas fa-copy"></i> Copy`; }, 2000);
                 })
                 .catch(err => {
                     console.error('Copy failed:', err);
-                    copyBtn.innerHTML = `<i class="fas fa-times"></i> Failed to copy`;
-                    setTimeout(() => { copyBtn.innerHTML = `<i class="fas fa-copy"></i> Copy code`; }, 2000);
+                    copyBtn.innerHTML = `<i class="fas fa-times"></i> Failed`;
+                    setTimeout(() => { copyBtn.innerHTML = `<i class="fas fa-copy"></i> Copy`; }, 2000);
                 });
         };
+        
+        // Convert to framework button
+        const convertBtn = document.createElement('button');
+        convertBtn.className = 'metadata-toggle';
+        convertBtn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> Framework`;
+        convertBtn.onclick = async () => {
+            await this.convertToFramework(content, mdDiv, convertBtn);
+        };
+        
+        // Download button
+        const downloadBtn = document.createElement('button');
+        downloadBtn.className = 'metadata-toggle';
+        downloadBtn.innerHTML = `<i class="fas fa-download"></i> Download`;
+        downloadBtn.onclick = () => {
+            const codeBlocks = mdDiv.querySelectorAll('pre code');
+            if (codeBlocks.length === 0) {
+                downloadBtn.innerHTML = `<i class="fas fa-times"></i> No code`;
+                setTimeout(() => { downloadBtn.innerHTML = `<i class="fas fa-download"></i> Download`; }, 2000);
+                return;
+            }
+            let combinedCode = Array.from(codeBlocks).map(block => block.textContent.trim()).join('\n\n');
+            combinedCode = combinedCode.replace(/^```[\w-]*\n/, '').replace(/\n```$/, '');
+            this.downloadSpecFile(combinedCode);
+            downloadBtn.innerHTML = `<i class="fas fa-check"></i> Downloaded!`;
+            setTimeout(() => { downloadBtn.innerHTML = `<i class="fas fa-download"></i> Download`; }, 2000);
+        };
+        
         actions.appendChild(toggleBtn);
         actions.appendChild(copyBtn);
+        actions.appendChild(convertBtn);
+        actions.appendChild(downloadBtn);
         metaContainer.appendChild(actions);
+        
         const details = document.createElement('div');
         details.className = 'metadata-content';
         details.innerHTML = `
@@ -535,8 +609,8 @@ class ChatUI {
         if (this.isInspecting) {
             this.inspectorButton.classList.add('active');
             this.inspectorButton.innerHTML = `
-                <i class="fas fa-mouse-pointer"></i>
-                <span>Stop</span>
+                <i class="fas fa-circle-dot" style="color: #ff4444; animation: pulse 1s infinite;"></i>
+                <span>Recording...</span>
             `;
         } else {
             this.inspectorButton.classList.remove('active');
@@ -670,6 +744,126 @@ class ChatUI {
 
 
 
+    async convertToFramework(originalCode, mdDiv, convertBtn) {
+        try {
+            convertBtn.disabled = true;
+            convertBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Converting...`;
+            
+            // Ensure API keys are loaded
+            if (!this.groqAPI && !this.openaiAPI && !this.testleafAPI) {
+                await this.initializeAPIKeys();
+            }
+            
+            let apiRef = null;
+            if (this.selectedProvider === 'groq') apiRef = this.groqAPI;
+            else if (this.selectedProvider === 'openai') apiRef = this.openaiAPI;
+            else apiRef = this.testleafAPI;
+            
+            if (!apiRef) {
+                this.addMessage(`Please set your ${this.selectedProvider} API key in the Settings tab. Go to Settings tab, select an LLM provider, enter your API key, and select a model.`, 'system');
+                convertBtn.disabled = false;
+                convertBtn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> Framework`;
+                return;
+            }
+
+            // Extract code from markdown
+            const codeBlocks = mdDiv.querySelectorAll('pre code');
+            let combinedCode = Array.from(codeBlocks).map(block => block.textContent.trim()).join('\n\n');
+            combinedCode = combinedCode.replace(/^```[\w-]*\n/, '').replace(/\n```$/, '');
+
+            // Create transformation prompt
+            const frameworkPrompt = `You are an expert test automation framework architect. Convert the following test code into a properly structured, production-ready framework that follows best practices:
+
+${combinedCode}
+
+Requirements:
+1. Organize code with proper class structure and design patterns
+2. Use appropriate annotations and decorators
+3. Include proper error handling and logging
+4. Add setup/teardown methods if applicable
+5. Organize imports and dependencies properly
+6. Add javadoc/JSDoc comments for clarity
+7. Ensure the code is immediately executable in a testing framework
+8. Follow naming conventions and coding standards
+
+Please provide the complete, refactored code ready for execution.`;
+
+            const response = await apiRef.sendMessage(frameworkPrompt, this.selectedModel);
+            const convertedCode = response?.content || response;
+
+            // Create a new message with converted code
+            const convertedMsg = document.createElement('div');
+            convertedMsg.className = 'assistant-message';
+            const markdownDiv = document.createElement('div');
+            markdownDiv.className = 'markdown-content';
+            markdownDiv.innerHTML = this.parseMarkdown(convertedCode);
+            convertedMsg.appendChild(markdownDiv);
+            
+            // Add a note about conversion
+            const noteDiv = document.createElement('div');
+            noteDiv.style.cssText = 'padding: 8px; background-color: #f0f7ff; border-left: 3px solid #0066cc; margin-top: 8px; font-size: 12px; color: #333;';
+            noteDiv.innerHTML = '<strong>✓ Converted to Framework Structure</strong><br>This code has been transformed into a production-ready format.';
+            convertedMsg.appendChild(noteDiv);
+            
+            this.messagesContainer.appendChild(convertedMsg);
+            this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+
+            // Update button state
+            convertBtn.disabled = false;
+            convertBtn.innerHTML = `<i class="fas fa-check"></i> Converted!`;
+            setTimeout(() => { 
+                convertBtn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> Framework`; 
+            }, 3000);
+
+        } catch (err) {
+            console.error('Conversion error:', err);
+            convertBtn.disabled = false;
+            convertBtn.innerHTML = `<i class="fas fa-exclamation"></i> Error`;
+            this.addMessage(`Conversion failed: ${err.message}`, 'system');
+            setTimeout(() => { 
+                convertBtn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> Framework`; 
+            }, 3000);
+        }
+    }
+
+    downloadSpecFile(code) {
+        try {
+            // Create filename with timestamp
+            const timestamp = new Date().toISOString().split('T')[0];
+            const filename = `test-spec-${timestamp}.spec.ts`;
+            
+            // Add TypeScript header if not present
+            let content = code;
+            if (!content.includes('describe') && !content.includes('it(')) {
+                // Wrap in a describe block if it's not already a test file
+                content = `describe('Generated Test Suite', () => {\n${content}\n});`;
+            }
+            
+            // Add common imports if not present
+            if (!content.includes('import')) {
+                content = `import { test, expect } from '@playwright/test';\n\n${content}`;
+            }
+            
+            // Create blob
+            const blob = new Blob([content], { type: 'text/typescript' });
+            
+            // Create download link
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Clean up
+            URL.revokeObjectURL(url);
+        } catch (err) {
+            console.error('Download error:', err);
+            this.addMessage(`Download failed: ${err.message}`, 'system');
+        }
+    }
+
     async resetChat() {
         try {
             this.messagesContainer.innerHTML = `
@@ -716,6 +910,72 @@ class ChatUI {
         } catch (err) {
             console.error('Error resetting chat:', err);
             this.addMessage('Error resetting chat. Please close and reopen.', 'system');
+        }
+    }
+
+    async initializeAPIKeys() {
+        try {
+            const storage = chrome.storage?.sync || chrome.storage?.local;
+            if (!storage) {
+                console.error('Chrome storage is not available');
+                return;
+            }
+
+            // Load API keys and provider from storage
+            const result = await new Promise(resolve => {
+                storage.get(['groqApiKey', 'openaiApiKey', 'testleafApiKey', 'selectedProvider', 'selectedModel'], resolve);
+            });
+
+            this.selectedProvider = result.selectedProvider || '';
+            this.selectedModel = result.selectedModel || '';
+
+            // Initialize API objects if keys are available
+            if (result.groqApiKey) {
+                this.groqAPI = new GroqAPI(result.groqApiKey);
+            }
+            if (result.openaiApiKey) {
+                this.openaiAPI = new OpenAIAPI(result.openaiApiKey);
+            }
+            if (result.testleafApiKey) {
+                this.testleafAPI = new TestleafAPI(result.testleafApiKey);
+            }
+
+            console.log('API keys loaded. Provider:', this.selectedProvider);
+
+            // Listen for storage changes to update API keys dynamically
+            chrome.storage.onChanged.addListener((changes, areaName) => {
+                if (areaName === 'sync' || areaName === 'local') {
+                    if (changes.groqApiKey) {
+                        if (changes.groqApiKey.newValue) {
+                            this.groqAPI = new GroqAPI(changes.groqApiKey.newValue);
+                        } else {
+                            this.groqAPI = null;
+                        }
+                    }
+                    if (changes.openaiApiKey) {
+                        if (changes.openaiApiKey.newValue) {
+                            this.openaiAPI = new OpenAIAPI(changes.openaiApiKey.newValue);
+                        } else {
+                            this.openaiAPI = null;
+                        }
+                    }
+                    if (changes.testleafApiKey) {
+                        if (changes.testleafApiKey.newValue) {
+                            this.testleafAPI = new TestleafAPI(changes.testleafApiKey.newValue);
+                        } else {
+                            this.testleafAPI = null;
+                        }
+                    }
+                    if (changes.selectedProvider) {
+                        this.selectedProvider = changes.selectedProvider.newValue;
+                    }
+                    if (changes.selectedModel) {
+                        this.selectedModel = changes.selectedModel.newValue;
+                    }
+                }
+            });
+        } catch (error) {
+            console.error('Error initializing API keys:', error);
         }
     }
 }

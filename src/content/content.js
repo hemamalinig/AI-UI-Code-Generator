@@ -7,6 +7,9 @@ if (!window.elementInspector) {
             this.selectedElements = new Set();
             this.highlightedElement = null;
             this.currentPort = null;
+            this.isRecording = false;
+            this.recordedActions = [];
+            this.recordingHandlers = {};
         }
 
         init() {
@@ -82,6 +85,10 @@ if (!window.elementInspector) {
                         isActive: this.isActive,
                         hasContent: this.selectedElements.size > 0 
                     });
+                } else if (message.type === 'START_RECORDING') {
+                    this.startRecording();
+                } else if (message.type === 'STOP_RECORDING') {
+                    this.stopRecording();
                 } else if (message.type === 'CLEANUP') {
                     this.cleanup();
                 }
@@ -177,10 +184,126 @@ if (!window.elementInspector) {
 
         cleanup() {
             this.stopInspecting();
+            if (this.isRecording) {
+                this.stopRecording();
+            }
             this.selectedElements.forEach(element => {
                 element.classList.remove('genai-selected');
             });
             this.selectedElements.clear();
+        }
+
+        startRecording() {
+            this.isRecording = true;
+            this.recordedActions = [];
+            console.log('🔴 Recording started');
+
+            // Create handlers with 'this' context
+            this.recordingHandlers.click = this.trackClick.bind(this);
+            this.recordingHandlers.input = this.trackInput.bind(this);
+            this.recordingHandlers.change = this.trackChange.bind(this);
+            this.recordingHandlers.submit = this.trackSubmit.bind(this);
+
+            // Add event listeners
+            document.addEventListener('click', this.recordingHandlers.click, true);
+            document.addEventListener('input', this.recordingHandlers.input, true);
+            document.addEventListener('change', this.recordingHandlers.change, true);
+            document.addEventListener('submit', this.recordingHandlers.submit, true);
+        }
+
+        stopRecording() {
+            this.isRecording = false;
+            console.log('⏹️ Recording stopped. Recorded actions:', this.recordedActions.length);
+
+            // Remove event listeners
+            if (this.recordingHandlers.click) {
+                document.removeEventListener('click', this.recordingHandlers.click, true);
+            }
+            if (this.recordingHandlers.input) {
+                document.removeEventListener('input', this.recordingHandlers.input, true);
+            }
+            if (this.recordingHandlers.change) {
+                document.removeEventListener('change', this.recordingHandlers.change, true);
+            }
+            if (this.recordingHandlers.submit) {
+                document.removeEventListener('submit', this.recordingHandlers.submit, true);
+            }
+        }
+
+        getElementPath(element) {
+            const path = [];
+            while (element && element !== document.body) {
+                let index = 0;
+                let sibling = element.previousElementSibling;
+                while (sibling) {
+                    if (sibling.tagName === element.tagName) index++;
+                    sibling = sibling.previousElementSibling;
+                }
+                const tag = element.tagName.toLowerCase();
+                const id = element.id ? `#${element.id}` : '';
+                const cls = element.className ? `.${element.className.split(' ').join('.')}` : '';
+                path.unshift(`${tag}${id}${cls}:nth-of-type(${index + 1})`);
+                element = element.parentElement;
+            }
+            return path.join(' > ');
+        }
+
+        trackClick(event) {
+            if (!this.isRecording) return;
+            const target = event.target;
+            const action = {
+                type: 'CLICK',
+                selector: target.id || target.className || target.tagName.toLowerCase(),
+                tag: target.tagName.toLowerCase(),
+                text: target.textContent?.substring(0, 100) || '',
+                timestamp: new Date().toISOString()
+            };
+            this.recordedActions.push(action);
+            console.log('📝 Recorded action:', action);
+        }
+
+        trackInput(event) {
+            if (!this.isRecording) return;
+            const target = event.target;
+            if (target.tagName.toLowerCase() === 'input' || target.tagName.toLowerCase() === 'textarea') {
+                const action = {
+                    type: 'INPUT',
+                    selector: target.id || target.name || target.className || '',
+                    value: target.value?.substring(0, 100) || '',
+                    label: target.placeholder || target.labels?.[0]?.textContent || '',
+                    timestamp: new Date().toISOString()
+                };
+                this.recordedActions.push(action);
+                console.log('📝 Recorded input:', action);
+            }
+        }
+
+        trackChange(event) {
+            if (!this.isRecording) return;
+            const target = event.target;
+            if (target.tagName.toLowerCase() === 'select') {
+                const action = {
+                    type: 'SELECT',
+                    selector: target.id || target.name || '',
+                    value: target.value || '',
+                    label: target.options[target.selectedIndex]?.text || '',
+                    timestamp: new Date().toISOString()
+                };
+                this.recordedActions.push(action);
+                console.log('📝 Recorded select:', action);
+            }
+        }
+
+        trackSubmit(event) {
+            if (!this.isRecording) return;
+            const target = event.target;
+            const action = {
+                type: 'SUBMIT',
+                selector: target.id || target.className || '',
+                timestamp: new Date().toISOString()
+            };
+            this.recordedActions.push(action);
+            console.log('📝 Recorded submit:', action);
         }
     }
 

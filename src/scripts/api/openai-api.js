@@ -1,7 +1,7 @@
 class OpenAIAPI {
     constructor(apiKey) {
         this.apiKey = apiKey;
-       // this.baseUrl = 'https://api.openai.com/v1/chat/completions';
+        this.baseUrl = 'https://api.openai.com/v1/chat/completions';
     }
 
     async sendMessage(prompt, modelName) {

@@ -1,7 +1,7 @@
 class GroqAPI {
     constructor(apiKey) {
       this.apiKey = apiKey;
-     // this.baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
+      this.baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
     }
   
     // Helper function to extract the entire code block (including the delimiters)
